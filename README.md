@@ -10,6 +10,7 @@ Remote Sensor Panel 是一个 Windows 局域网硬件监控面板。后端使用
 - Top Process：可在前端开关启用，实时追踪 CPU、内存、GPU、网络下载/上传、磁盘读写占用最高的进程，便于定位系统负载来源。
 - MAGI：用 MELCHIOR、BALTHASAR、CASPER 三节点表现当前系统状态，对温度、负载、网络连通性和数据源健康度做动态判定。
 - MAGI.LOG：记录传感器源切换、网络检查、Top Process 状态和 MAGI 节点判定变化；MAGI 状态变化会联动写入 MAGI.LOG，形成可追踪的运行时间线。
+- Display Target：前端主要适配 `2340x1080` 分辨率，适合横屏手机或窄长副屏作为常驻监控面板。
 
 ## 环境要求
 
@@ -73,6 +74,18 @@ http://127.0.0.1:5077/
 http://<运行本程序的电脑局域网 IP>:5077/
 ```
 
+启用 HTTPS 后，本机访问：
+
+```text
+https://127.0.0.1:5078/
+```
+
+同一局域网内其他设备可访问：
+
+```text
+https://<运行本程序的电脑局域网 IP>:5078/
+```
+
 ## HTTPS
 
 默认发布配置不启用 HTTPS。需要局域网 HTTPS 时，先生成本地证书：
@@ -87,6 +100,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup-local-https.ps1
 - `certs/remote-sensor-panel-root-ca.cer`
 
 证书和私钥不会进入 Git。安卓手机或 iOS 手机不安装证书也可以尝试访问 HTTPS 页面，在浏览器出现证书告警时选择继续访问或信任即可。不同系统和浏览器策略不同，如果告警页不允许继续访问，再手动安装并信任生成的 Root CA 证书。
+
+如果不用 HTTPS，移动端浏览器通常无法使用保持屏幕常亮相关能力，页面长时间展示时可能会自动熄屏。需要把手机作为常驻监控屏使用时，建议启用 HTTPS 后访问 HTTPS 地址。
 
 ## API
 
