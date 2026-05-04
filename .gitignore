@@ -1,0 +1,128 @@
+# Visual Studio / .NET
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.dbmdl
+*.pdb
+*.cache
+*.resharper*
+_ReSharper*/
+*.DotSettings.user
+*.ncrunch*
+*.userprefs
+*.ide
+.history/
+
+# Build results
+[Dd]ebug*/
+[Rr]elease*/
+x64/ 
+x86/
+[Aa][Rr][Mm]*/
+[Aa][Rr][Mm]64*/
+[Bb]in/
+[Oo]bj/
+
+# ASP.NET Core
+*.dll
+*.exe
+*.db
+*.log
+*.vspscc
+*.vssscc
+
+# Rider
+.idea/
+*.sln.iml
+
+# JetBrains Rider caches
+.idea/
+*.sln.DotSettings.user
+
+# Node / JavaScript
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+pnpm-lock.yaml
+.vite/
+/dist/
+
+# frontend build and lock files
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/nerv-ui/
+
+# Static web assets
+wwwroot/
+
+# User-specific files
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Local development files
+server.err
+server.log
+server-wait.log
+start-test.log
+chrome-headless-profile/
+edge-headless-profile/
+.build-verify*/
+*.etl
+
+# OS generated files
+ehthumbs.db
+Icon?
+
+# Visual Studio Code
+.vscode/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Microsoft Azure Web App publish settings
+publish_settings.xml
+
+# Generated files
+*.g.cs
+*_i.c
+*_p.c
+*_h.h
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+
+# Tooling files
+.sass-cache/
+
+# Ignore build artifacts from .NET publish
+publish/
+
+# Ignore any generated test output
+TestResults/
+
+# Keep package-lock.json committed for reproducible deployments.
+pnpm-lock.yaml
+
+# Local appsettings, if you do not want them committed
+appsettings.Development.json
+
+# Local HTTPS certificates
+certs/
