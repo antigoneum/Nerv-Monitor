@@ -1,6 +1,15 @@
 # Remote Sensor Panel
 
-Remote Sensor Panel 是一个 Windows 局域网硬件监控面板。后端使用 ASP.NET Core 读取 AIDA64、MSI Afterburner、RTSS、Windows 性能计数器和当前媒体会话数据，前端使用 React/Vite 构建后由后端托管。
+Remote Sensor Panel 是一个 Windows 局域网硬件监控面板。后端使用 ASP.NET Core 读取 AIDA64、MSI Afterburner、RTSS、Windows 性能计数器和当前媒体会话数据，前端使用 React/Vite 构建后由后端托管。前端是 EVA 风格的实时监控界面，基于 `@mdrbx/nerv-ui` 项目提供的组件和视觉语言制作。
+
+## Features
+
+- EVA / NERV 风格监控面板：使用 `@mdrbx/nerv-ui` 的组件体系，配合 Matisse 字体、状态色、告警面板和高密度数据排版，适合放在局域网设备上做实时展示。
+- Hardware Sensors：汇总 AIDA64、MSI Afterburner、RTSS 和 Windows 性能计数器数据，展示 CPU、GPU、内存、网络、磁盘、帧率等关键指标。
+- Music：读取 Windows 当前媒体会话，优先识别网易云音乐，显示歌曲名、歌手、播放状态、进度和时长。
+- Top Process：可在前端开关启用，实时追踪 CPU、内存、GPU、网络下载/上传、磁盘读写占用最高的进程，便于定位系统负载来源。
+- MAGI：用 MELCHIOR、BALTHASAR、CASPER 三节点表现当前系统状态，对温度、负载、网络连通性和数据源健康度做动态判定。
+- MAGI.LOG：记录传感器源切换、网络检查、Top Process 状态和 MAGI 节点判定变化；MAGI 状态变化会联动写入 MAGI.LOG，形成可追踪的运行时间线。
 
 ## 环境要求
 
