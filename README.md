@@ -15,7 +15,9 @@ Remote Sensor Panel 是一个 Windows 局域网硬件监控面板。后端使用
 
 ## 一键部署
 
-在项目根目录打开 PowerShell：
+建议使用管理员终端执行部署，尤其是需要自动安装依赖或设置开机自启动时。
+
+操作方式：右键 Windows 开始菜单，选择“终端(管理员)”或“Windows PowerShell(管理员)”，进入项目根目录后运行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\deploy.ps1
