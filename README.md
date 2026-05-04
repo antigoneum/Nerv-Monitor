@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup-local-https.ps1
 - `certs/remote-sensor-panel.pfx`
 - `certs/remote-sensor-panel-root-ca.cer`
 
-证书和私钥不会进入 Git。手机或其他设备若要信任该 HTTPS 页面，需要手动安装并信任生成的 Root CA 证书。
+证书和私钥不会进入 Git。安卓手机或 iOS 手机不安装证书也可以尝试访问 HTTPS 页面，在浏览器出现证书告警时选择继续访问或信任即可。不同系统和浏览器策略不同，如果告警页不允许继续访问，再手动安装并信任生成的 Root CA 证书。
 
 ## API
 
