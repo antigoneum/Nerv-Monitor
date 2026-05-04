@@ -2,6 +2,8 @@
 
 Remote Sensor Panel 是一个 Windows 局域网硬件监控面板。后端使用 ASP.NET Core 读取 AIDA64、MSI Afterburner、RTSS、Windows 性能计数器和当前媒体会话数据，前端使用 React/Vite 构建后由后端托管。前端是 EVA 风格的实时监控界面，基于 `@mdrbx/nerv-ui` 项目提供的组件和视觉语言制作。
 
+本项目完全基于 Codex 辅助开发完成。作者本人不熟悉 C# 和前端开发，因此代码结构、实现细节和部署脚本主要由 Codex 生成与整理。
+
 ## Features
 
 - EVA / NERV 风格监控面板：使用 `@mdrbx/nerv-ui` 的组件体系，配合 Matisse 字体、状态色、告警面板和高密度数据排版，适合放在局域网设备上做实时展示。
