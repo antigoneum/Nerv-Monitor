@@ -14,6 +14,12 @@ Remote Sensor Panel 是一个 Windows 局域网硬件监控面板。后端使用
 - MAGI.LOG：记录传感器源切换、网络检查、Top Process 状态和 MAGI 节点判定变化；MAGI 状态变化会联动写入 MAGI.LOG，形成可追踪的运行时间线。
 - Display Target：前端主要适配 `2340x1080` 分辨率，适合横屏手机或窄长副屏作为常驻监控面板。
 
+## 交互指南
+
+- 点击页面标题中的 `HOST-UI` 可以进入全屏显示。
+- 点击 `TOP PROCESS OFF` 可以开启 Top Process，按钮会变为 `TOP PROCESS ON`。
+- Top Process 会持续读取和排序进程级 CPU、内存、GPU、网络、磁盘占用，可能带来较高性能开销，建议只在需要排查负载来源时开启，平时慎用。
+
 ## 环境要求
 
 - Windows 10 19041 或更新版本
