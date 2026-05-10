@@ -8,6 +8,8 @@ namespace RemoteSensorPanel.Services;
 public sealed class SensorMonitor : BackgroundService
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan StartupProbeInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan StartupProbeTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan ProcessTopRefreshInterval = TimeSpan.FromMilliseconds(1000);
     private static readonly TimeSpan ProcessTopErrorBackoff = TimeSpan.FromMilliseconds(800);
     private static readonly TimeSpan ConnectivityHttpTimeout = TimeSpan.FromMilliseconds(900);
@@ -92,6 +94,12 @@ public sealed class SensorMonitor : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        await WaitForRequiredSensorSourcesAsync(stoppingToken);
+        if (stoppingToken.IsCancellationRequested)
+        {
+            return;
+        }
+
         var processTopTask = RunProcessTopLoopAsync(stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -122,6 +130,59 @@ public sealed class SensorMonitor : BackgroundService
         catch (OperationCanceledException)
         {
             // Ignore cancellation on shutdown.
+        }
+    }
+
+    private async Task WaitForRequiredSensorSourcesAsync(CancellationToken stoppingToken)
+    {
+        var startedAt = DateTimeOffset.Now;
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var now = DateTimeOffset.Now;
+            var aidaReady = _aida64.TryRead(now, out _, out var aidaError);
+            var afterburnerReady = _afterburner.TryRead(now, out _, out var afterburnerError);
+            var rtssReady = _rtss.TryProbe(out var rtssError);
+
+            LastAida64Error = aidaReady ? null : aidaError;
+            LastAfterburnerError = afterburnerReady ? null : afterburnerError;
+            LastRtssError = rtssReady ? null : rtssError;
+
+            if (aidaReady && afterburnerReady && rtssReady)
+            {
+                return;
+            }
+
+            if (now - startedAt >= StartupProbeTimeout)
+            {
+                _logger.LogWarning(
+                    "Sensor startup wait timed out after {TimeoutSeconds} seconds. AIDA64 ready: {AidaReady}; MSI Afterburner ready: {AfterburnerReady}; RTSS ready: {RtssReady}.",
+                    StartupProbeTimeout.TotalSeconds,
+                    aidaReady,
+                    afterburnerReady,
+                    rtssReady);
+                return;
+            }
+
+            lock (_sync)
+            {
+                Current = EmptySnapshot(ComposeStartupWaitError(
+                    aidaReady,
+                    aidaError,
+                    afterburnerReady,
+                    afterburnerError,
+                    rtssReady,
+                    rtssError,
+                    StartupProbeTimeout - (now - startedAt)));
+            }
+
+            try
+            {
+                await Task.Delay(StartupProbeInterval, stoppingToken);
+            }
+            catch (TaskCanceledException)
+            {
+                break;
+            }
         }
     }
 
@@ -347,6 +408,32 @@ public sealed class SensorMonitor : BackgroundService
 
         LastRtssError = error;
         return Array.Empty<SensorReading>();
+    }
+
+    private static string ComposeStartupWaitError(
+        bool aidaReady,
+        string? aidaError,
+        bool afterburnerReady,
+        string? afterburnerError,
+        bool rtssReady,
+        string? rtssError,
+        TimeSpan remaining)
+    {
+        var waiting = new List<string>();
+        if (!aidaReady)
+        {
+            waiting.Add($"AIDA64 ({aidaError ?? "not ready"})");
+        }
+        if (!afterburnerReady)
+        {
+            waiting.Add($"MSI Afterburner ({afterburnerError ?? "not ready"})");
+        }
+        if (!rtssReady)
+        {
+            waiting.Add($"RTSS ({rtssError ?? "not ready"})");
+        }
+
+        return $"Waiting for sensor sources ({Math.Max(0, Math.Ceiling(remaining.TotalSeconds))}s before fallback): {string.Join("; ", waiting)}";
     }
 
     private static IReadOnlyList<SensorReading> MergeSensors(

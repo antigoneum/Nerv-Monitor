@@ -54,6 +54,53 @@ internal sealed class RtssSensorReader
         return false;
     }
 
+    public bool TryProbe(out string? error)
+    {
+        error = null;
+
+        foreach (var name in SharedMemoryNames)
+        {
+            try
+            {
+                ProbeSharedMemory(name);
+                return true;
+            }
+            catch (FileNotFoundException)
+            {
+                error = $"{name}: not found";
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                error = $"{name}: access denied ({ex.Message})";
+            }
+            catch (Exception ex)
+            {
+                error = $"{name}: {ex.Message}";
+            }
+        }
+
+        error ??= "RTSS shared memory is unavailable.";
+        return false;
+    }
+
+    private static void ProbeSharedMemory(string name)
+    {
+        using var file = MemoryMappedFile.OpenExisting(name, MemoryMappedFileRights.Read);
+        using var accessor = file.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
+
+        var signature = accessor.ReadUInt32(0);
+        if (signature != ValidSignature)
+        {
+            throw new InvalidOperationException($"RTSS shared memory has invalid signature 0x{signature:X8}.");
+        }
+
+        var version = accessor.ReadUInt32(4);
+        if (version < MinimumSupportedVersion)
+        {
+            throw new InvalidOperationException($"RTSS shared memory version 0x{version:X8} is unsupported.");
+        }
+    }
+
     private static IReadOnlyList<SensorReading> ReadSharedMemory(string name, DateTimeOffset now)
     {
         using var file = MemoryMappedFile.OpenExisting(name, MemoryMappedFileRights.Read);
@@ -83,7 +130,7 @@ internal sealed class RtssSensorReader
         var selected = SelectAppEntry(accessor, appArrOffset, appArrSize, appEntrySize, foregroundProcessId);
         if (selected is null)
         {
-            return Array.Empty<SensorReading>();
+            return BuildPlaceholderReadings(now);
         }
 
         var appName = string.IsNullOrWhiteSpace(selected.Value.Name) ? "RTSS Application" : selected.Value.Name;
@@ -91,6 +138,8 @@ internal sealed class RtssSensorReader
         var frameTimeMs = selected.Value.FrameTimeUs > 0 ? selected.Value.FrameTimeUs / 1000f : CalculatePeriodFrameTimeMs(selected.Value);
 
         var readings = new List<SensorReading>();
+        var hasFps = false;
+        var hasFrameTime = false;
         if (float.IsFinite(fps) && fps >= 0)
         {
             readings.Add(new SensorReading(
@@ -105,6 +154,7 @@ internal sealed class RtssSensorReader
                 "FPS",
                 "performance",
                 now));
+            hasFps = true;
         }
 
         if (float.IsFinite(frameTimeMs) && frameTimeMs >= 0)
@@ -116,6 +166,39 @@ internal sealed class RtssSensorReader
                 "RTSS Frame Time",
                 "FrameTime",
                 frameTimeMs,
+                null,
+                null,
+                "ms",
+                "performance",
+                now));
+            hasFrameTime = true;
+        }
+
+        if (!hasFps)
+        {
+            readings.Add(new SensorReading(
+                $"rtss:{selected.Value.ProcessId}:fps",
+                appName,
+                "RTSS",
+                "RTSS FPS",
+                "FrameRate",
+                null,
+                null,
+                null,
+                "FPS",
+                "performance",
+                now));
+        }
+
+        if (!hasFrameTime)
+        {
+            readings.Add(new SensorReading(
+                $"rtss:{selected.Value.ProcessId}:frametime",
+                appName,
+                "RTSS",
+                "RTSS Frame Time",
+                "FrameTime",
+                null,
                 null,
                 null,
                 "ms",
@@ -149,10 +232,6 @@ internal sealed class RtssSensorReader
             var time1 = accessor.ReadUInt32(offset + AppTime1Offset);
             var frames = accessor.ReadUInt32(offset + AppFramesOffset);
             var frameTimeUs = accessor.ReadUInt32(offset + AppFrameTimeOffset);
-            if (time1 == 0 || unchecked(tick - time1) > 2000)
-            {
-                continue;
-            }
 
             var entry = new RtssAppEntry(
                 processId,
@@ -167,10 +246,58 @@ internal sealed class RtssSensorReader
                 return entry;
             }
 
-            fallback ??= entry;
+            if (fallback is null || IsMoreRecent(tick, entry, fallback.Value))
+            {
+                fallback = entry;
+            }
         }
 
         return fallback;
+    }
+
+    private static bool IsMoreRecent(uint tick, RtssAppEntry candidate, RtssAppEntry current)
+    {
+        if (current.Time1 == 0)
+        {
+            return candidate.Time1 != 0;
+        }
+        if (candidate.Time1 == 0)
+        {
+            return false;
+        }
+
+        return unchecked(tick - candidate.Time1) < unchecked(tick - current.Time1);
+    }
+
+    private static IReadOnlyList<SensorReading> BuildPlaceholderReadings(DateTimeOffset now)
+    {
+        return
+        [
+            new SensorReading(
+                "rtss:placeholder:fps",
+                "RTSS Application",
+                "RTSS",
+                "RTSS FPS",
+                "FrameRate",
+                null,
+                null,
+                null,
+                "FPS",
+                "performance",
+                now),
+            new SensorReading(
+                "rtss:placeholder:frametime",
+                "RTSS Application",
+                "RTSS",
+                "RTSS Frame Time",
+                "FrameTime",
+                null,
+                null,
+                null,
+                "ms",
+                "performance",
+                now)
+        ];
     }
 
     private static float CalculatePeriodFps(RtssAppEntry entry)

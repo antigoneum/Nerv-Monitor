@@ -1,5 +1,6 @@
 param(
-    [string]$TaskName = "RemoteSensorPanel Backend"
+    [string]$TaskName = "RemoteSensorPanel Backend",
+    [int]$DelaySeconds = 45
 )
 
 $ErrorActionPreference = "Stop"
@@ -15,8 +16,10 @@ $powershellPath = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powersh
 $action = New-ScheduledTaskAction `
     -Execute $powershellPath `
     -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$startScript`""
-$trigger = New-ScheduledTaskTrigger -AtStartup
-$principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+$userId = "$env:USERDOMAIN\$env:USERNAME"
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $userId
+$trigger.Delay = "PT${DelaySeconds}S"
+$principal = New-ScheduledTaskPrincipal -UserId $userId -LogonType Interactive -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
@@ -28,8 +31,8 @@ $task = New-ScheduledTask `
     -Trigger $trigger `
     -Principal $principal `
     -Settings $settings `
-    -Description "Starts the RemoteSensorPanel backend automatically when Windows boots."
+    -Description "Starts the RemoteSensorPanel backend after user logon so it can read AIDA64, MSI Afterburner and RTSS shared memory."
 
 Register-ScheduledTask -TaskName $TaskName -InputObject $task -Force | Out-Null
 
-Write-Host "Registered startup task '$TaskName'."
+Write-Host "Registered logon startup task '$TaskName' for '$userId' with ${DelaySeconds}s delay."
